@@ -619,6 +619,7 @@
           <option value="Histology">Histology</option>
           <option value="Physiology">Physiology</option>
           <option value="Biochemistry">Biochemistry</option>
+          <option value="Biophysics">Biophysics</option>
           <option value="Immunology">Immunology</option>
           <option value="Genetics">Genetics</option>
         </select>
@@ -947,12 +948,12 @@ const FIREBASE_CONFIG = {
 const CHUNK_SIZE = 350; // Max questions per Firestore pack doc (safe far below 1 MiB limit)
 
 const CURRICULUM = [
-  { id: 'ALL', type: 'all', unitNum: 'شامل', nameAr: 'السنة الثانية كاملة', nameEn: 'All 2nd Year', icon: '🎓', color: '#0ea5e9', subModules: ['Anatomy', 'Histology', 'Physiology', 'Biochemistry', 'Immunology', 'Genetics'] },
-  { id: 'Cardiovascular', type: 'unit', unitNum: 'Unit 1', nameAr: 'الجهاز القلبي الوعائي', nameEn: 'Cardiovascular System', icon: '🫀', color: '#ef4444', subModules: ['Anatomy', 'Histology', 'Physiology', 'Biochemistry'] },
+  { id: 'ALL', type: 'all', unitNum: 'شامل', nameAr: 'السنة الثانية كاملة', nameEn: 'All 2nd Year', icon: '🎓', color: '#0ea5e9', subModules: ['Anatomy', 'Histology', 'Physiology', 'Biochemistry', 'Biophysics', 'Immunology', 'Genetics'] },
+  { id: 'Cardiovascular', type: 'unit', unitNum: 'Unit 1', nameAr: 'الجهاز القلبي الوعائي', nameEn: 'Cardiovascular System', icon: '🫀', color: '#ef4444', subModules: ['Anatomy', 'Histology', 'Physiology', 'Biochemistry', 'Biophysics'] },
   { id: 'Digestive', type: 'unit', unitNum: 'Unit 2', nameAr: 'الجهاز الهضمي', nameEn: 'Digestive System', icon: '🍽️', color: '#f59e0b', subModules: ['Anatomy', 'Histology', 'Physiology', 'Biochemistry'] },
   { id: 'Urinary', type: 'unit', unitNum: 'Unit 3', nameAr: 'الجهاز البولي', nameEn: 'Urinary System', icon: '🫘', color: '#06b6d4', subModules: ['Anatomy', 'Histology', 'Physiology', 'Biochemistry'] },
   { id: 'Endocrinology', type: 'unit', unitNum: 'Unit 4', nameAr: 'الغدد الصماء', nameEn: 'Endocrinology System', icon: '🦋', color: '#ec4899', subModules: ['Anatomy', 'Histology', 'Physiology', 'Biochemistry'] },
-  { id: 'Neurology', type: 'unit', unitNum: 'Unit 5', nameAr: 'الجهاز العصبي', nameEn: 'Neurology System', icon: '🧠', color: '#8b5cf6', subModules: ['Anatomy', 'Histology', 'Physiology', 'Biochemistry'] },
+  { id: 'Neurology', type: 'unit', unitNum: 'Unit 5', nameAr: 'الجهاز العصبي', nameEn: 'Neurology System', icon: '🧠', color: '#8b5cf6', subModules: ['Anatomy', 'Histology', 'Physiology', 'Biochemistry', 'Biophysics'] },
   { id: 'Immunology', type: 'standalone', unitNum: 'مقياس مستقل', nameAr: 'علم المناعة', nameEn: 'Immunology', icon: '🛡️', color: '#10b981', subModules: [] },
   { id: 'Genetics', type: 'standalone', unitNum: 'مقياس مستقل', nameAr: 'علم الوراثة', nameEn: 'Genetics', icon: '🧬', color: '#6366f1', subModules: [] }
 ];
@@ -1814,7 +1815,9 @@ function renderSubFilters() {
     allChip.onclick = () => selectSubModule('ALL');
     subBox.appendChild(allChip);
 
-    cur.subModules.forEach(sm => {
+    const dynamicMods = [...cur.subModules];
+    unitQs.forEach(q => { if (q.m && !dynamicMods.includes(q.m)) dynamicMods.push(q.m); });
+    dynamicMods.forEach(sm => {
       const cnt = unitQs.filter(q => q.m === sm).length;
       const chip = document.createElement('div');
       chip.className = 'chip' + (selectedSubMod === sm ? ' active' : '');
@@ -2410,7 +2413,8 @@ function syncNewModOptions() {
   if (cur && cur.type === 'standalone') {
     modSel.innerHTML = `<option value="${cur.id}">${cur.nameEn}</option>`;
   } else {
-    ['Anatomy', 'Histology', 'Physiology', 'Biochemistry'].forEach(m => {
+    const baseMods = (cur && cur.subModules && cur.subModules.length) ? cur.subModules : ['Anatomy', 'Histology', 'Physiology', 'Biochemistry', 'Biophysics'];
+    baseMods.forEach(m => {
       modSel.innerHTML += `<option value="${m}">${m}</option>`;
     });
   }
@@ -2684,7 +2688,8 @@ function openAnalyticsModal() {
 
   const mBox = document.getElementById('analyticsModules');
   mBox.innerHTML = '';
-  const mods = ['Anatomy', 'Histology', 'Physiology', 'Biochemistry', 'Immunology', 'Genetics'];
+  const mods = ['Anatomy', 'Histology', 'Physiology', 'Biochemistry', 'Biophysics', 'Immunology', 'Genetics'];
+  questions.forEach(q => { if (q.m && !mods.includes(q.m)) mods.push(q.m); });
   mods.forEach(m => {
     const st = (profile.modStats && profile.modStats[m]) || { ans: 0, ok: 0 };
     const pct = st.ans ? Math.round((st.ok / st.ans) * 100) : 0;
